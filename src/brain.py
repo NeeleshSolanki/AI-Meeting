@@ -73,7 +73,7 @@ ISOLATED CLIENT KNOWLEDGE BASE ({client_id}):
         messages = [{"role": "system", "content": self._system_prompt(client_id, audience_mode, risk)}] + recent
 
         completion = self.client.chat.completions.create(
-            model="llama-3.3-70b-versatile",
+            model="openai/gpt-oss-20b",
             messages=messages,
             temperature=0.55,
             max_tokens=140,
@@ -103,7 +103,7 @@ Transcript:
 {transcript_text}
 """
         completion = self.client.chat.completions.create(
-            model="llama-3.3-70b-versatile",
+            model="openai/gpt-oss-20b",
             messages=[{"role": "user", "content": prompt}],
             temperature=0.3,
             max_tokens=1000,
