@@ -1,0 +1,23 @@
+# Python & Virtual Env
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Environment & Secrets
+.env
+.env.*
+
+# Personal Biometric Data, Local DB & Meeting Outputs (Never push to GitHub)
+data/voice_samples/*.wav
+data/voice_samples/*.mp3
+data/face_reference/*.mp4
+data/face_reference/*.jpg
+data/face_reference/*.png
+outputs/notes/*.md
+outputs/notes/*.json
+*.db
+*.sqlite3
+chroma_db/
+.DS_Store

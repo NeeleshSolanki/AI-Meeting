@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Digital Twin Control Console</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 24px; }
+    .container { max-width: 820px; margin: 0 auto; }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+    .badge { padding: 6px 12px; border-radius: 999px; font-weight: 600; font-size: 13px; background: #1e293b; }
+    .badge.active { background: #065f46; color: #6ee7b7; }
+    .badge.paused { background: #991b1b; color: #fca5a5; }
+    .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    button, select, input { padding: 12px 14px; border-radius: 10px; border: 1px solid #334155; background: #1e293b; color: #f8fafc; font-size: 14px; cursor: pointer; }
+    button.danger { background: #dc2626; border-color: #ef4444; font-weight: 700; }
+    button.primary { background: #2563eb; border-color: #3b82f6; font-weight: 600; }
+    .alert { background: #7f1d1d; border: 1px solid #ef4444; padding: 14px; border-radius: 10px; margin-bottom: 18px; display: none; }
+    .log-box { background: #1e293b; border-radius: 12px; padding: 16px; height: 340px; overflow-y: auto; border: 1px solid #334155; }
+    .log-item { padding: 8px 0; border-bottom: 1px solid #334155; font-size: 14px; }
+    .tag-RED { color: #f87171; font-weight: 700; }
+    .tag-YELLOW { color: #fbbf24; font-weight: 700; }
+    .tag-GREEN { color: #34d399; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h2>Digital Twin Live Control Console</h2>
+      <span id="statusBadge" class="badge active">ACTIVE IN CALL</span>
+    </div>
+
+    <div id="alertBox" class="alert"></div>
+
+    <div class="controls">
+      <button id="takeoverBtn" class="danger" onclick="toggleTakeover()">Take Over Live (Mute Twin)</button>
+      <button id="camBtn" class="primary" onclick="toggleCamera()">Toggle Camera Feed</button>
+      <select id="audienceSelect" onchange="updateContext()">
+        <option value="client">Tone: External Client</option>
+        <option value="internal">Tone: Internal Team</option>
+      </select>
+      <input id="clientInput" placeholder="Client Vault ID (e.g. default_client)" onchange="updateContext()" />
+    </div>
+
+    <div class="log-box" id="logBox">Waiting for live meeting turns...</div>
+  </div>
+
+  <script>
+    async function refreshState() {
+      const res = await fetch('/api/state');
+      const data = await res.json();
+      const badge = document.getElementById('statusBadge');
+      badge.textContent = data.status_text;
+      badge.className = 'badge ' + (data.is_paused ? 'paused' : 'active');
+      document.getElementById('takeoverBtn').textContent = data.is_paused ? 'Resume Digital Twin' : 'Take Over Live (Mute Twin)';
+      document.getElementById('camBtn').textContent = data.camera_enabled ? 'Camera: ON (Click to Off)' : 'Camera: OFF (Click to On)';
+
+      if (data.last_escalation) {
+        const ab = document.getElementById('alertBox');
+        ab.style.display = 'block';
+        ab.textContent = `[${data.last_escalation.risk} ESCALATION @ ${data.last_escalation.time}] Client asked: "${data.last_escalation.text}"`;
+      }
+
+      const logBox = document.getElementById('logBox');
+      if (data.logs.length > 0) {
+        logBox.innerHTML = data.logs.map(l =>
+          `<div class="log-item"><span class="tag-${l.risk}">[${l.time} | ${l.risk}]</span> <strong>${l.speaker}:</strong> ${l.text}</div>`
+        ).join('');
+      }
+    }
+
+    async function toggleTakeover() {
+      await fetch('/api/takeover', { method: 'POST' });
+      refreshState();
+    }
+
+    async function toggleCamera() {
+      await fetch('/api/camera', { method: 'POST' });
+      refreshState();
+    }
+
+    async function updateContext() {
+      const audience_mode = document.getElementById('audienceSelect').value;
+      const client_id = document.getElementById('clientInput').value;
+      await fetch('/api/context', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ audience_mode, client_id })
+      });
+      refreshState();
+    }
+
+    setInterval(refreshState, 1500);
+    refreshState();
+  </script>
+</body>
+</html>

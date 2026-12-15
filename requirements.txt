@@ -1,0 +1,14 @@
+groq>=0.13.0
+python-dotenv>=1.0.1
+sounddevice>=0.5.1
+soundfile>=0.12.1
+numpy>=1.26.4
+scipy>=1.13.0
+torch>=2.3.0
+torchaudio>=2.3.0
+chatterbox-tts>=0.1.2
+opencv-python-headless>=4.10.0
+fastapi>=0.115.0
+uvicorn>=0.32.0
+requests>=2.32.3
+rich>=13.9.4
